@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import form_post %}
+{% block titulo %}Tokens de acesso{% endblock %}
+{% block conteudo %}
+<div class="mb-4">
+  <h1 class="h4 fw-bold mb-0">Tokens de acesso à API</h1>
+  <small class="text-body-secondary">Permita que outros sistemas (ERP, planilhas, aplicativos) acessem os clientes de forma segura, sem compartilhar sua senha.</small>
+</div>
+
+{% if novo_token %}
+<div class="card border-success mb-4">
+  <div class="card-body">
+    <div class="fw-semibold text-success mb-2"><i class="bi bi-check-circle-fill me-1"></i>Seu novo token — copie agora, ele não será exibido de novo:</div>
+    <div class="input-group">
+      <input class="form-control font-monospace" id="novo-token" value="{{ novo_token }}" readonly>
+      <button class="btn btn-success" type="button" data-copiar="novo-token"><i class="bi bi-clipboard me-1"></i>Copiar</button>
+    </div>
+    <div class="small text-body-secondary mt-2">Exemplo de uso:</div>
+    <pre class="exemplo-api mb-0"><code>curl -H "Authorization: Bearer {{ novo_token }}" {{ request.host_url }}api/v1/clientes</code></pre>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-plus-circle me-2"></i>Novo token</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label" for="nome">Nome / finalidade</label>
+            <input class="form-control" id="nome" name="nome" maxlength="60" placeholder="Ex.: Integração ERP" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="escopo">Permissão</label>
+            <select class="form-select" id="escopo" name="escopo">
+              <option value="leitura">Somente leitura (consultar)</option>
+              <option value="escrita">Leitura e escrita (criar, editar, excluir)</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="validade">Validade</label>
+            <select class="form-select" id="validade" name="validade">
+              {% for valor, rotulo in validades.items() %}<option value="{{ valor }}" {% if valor == '90' %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-primary w-100"><i class="bi bi-key me-1"></i>Gerar token</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Token</th><th>Permissão</th><th class="d-none d-md-table-cell">Expira</th><th class="d-none d-md-table-cell">Último uso</th><th class="text-end">Ação</th></tr></thead>
+          <tbody>
+            {% for t in tokens %}
+            {% set expirado = t.expira_em and t.expira_em <= agora %}
+            <tr class="{% if t.revogado or expirado %}text-body-secondary{% endif %}">
+              <td>
+                <div class="fw-semibold">{{ t.nome }}</div>
+                <code class="small">{{ t.prefixo }}…</code>
+                {% if t.revogado %}<span class="badge text-bg-secondary">revogado</span>{% elif expirado %}<span class="badge text-bg-warning">expirado</span>{% endif %}
+              </td>
+              <td><span class="badge {{ 'text-bg-danger' if t.escopo == 'escrita' else 'text-bg-info' }}">{{ 'Leitura e escrita' if t.escopo == 'escrita' else 'Leitura' }}</span></td>
+              <td class="d-none d-md-table-cell small">{{ t.expira_em|data(false) if t.expira_em else 'Nunca' }}</td>
+              <td class="d-none d-md-table-cell small">{{ t.ultimo_uso|data }}</td>
+              <td class="text-end">
+                {% if not t.revogado %}
+                {% call form_post(url_for('conta.revogar_token', token_id=t.id), 'Revogar o token “' ~ t.nome ~ '”? Sistemas que o usam perderão o acesso.') %}
+                  <button class="btn btn-sm btn-outline-danger">Revogar</button>
+                {% endcall %}
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-body-secondary py-4">Nenhum token criado.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card mt-4">
+      <div class="card-header"><i class="bi bi-code-slash me-2"></i>Referência rápida da API</div>
+      <div class="card-body small">
+        <p>Envie o token no cabeçalho <code>Authorization: Bearer &lt;token&gt;</code>. Respostas em JSON.</p>
+        <table class="table table-sm mb-0">
+          <tbody>
+            <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/v1/me</code></td><td>Dados do usuário do token</td></tr>
+            <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/v1/clientes?q=&amp;estado=&amp;pagina=</code></td><td>Lista paginada</td></tr>
+            <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/v1/clientes/&lt;id&gt;</code></td><td>Detalhe</td></tr>
+            <tr><td><span class="badge text-bg-primary">POST</span></td><td><code>/api/v1/clientes</code></td><td>Cria (escrita)</td></tr>
+            <tr><td><span class="badge text-bg-warning">PUT/PATCH</span></td><td><code>/api/v1/clientes/&lt;id&gt;</code></td><td>Atualiza (escrita)</td></tr>
+            <tr><td><span class="badge text-bg-danger">DELETE</span></td><td><code>/api/v1/clientes/&lt;id&gt;</code></td><td>Exclui (escrita)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Meu perfil{% endblock %}
+{% block conteudo %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-body text-center py-4">
+        <div class="avatar avatar-xl mx-auto mb-3">{{ g.usuario.nome[:1]|upper }}</div>
+        <h5 class="mb-0">{{ g.usuario.nome }}</h5>
+        <div class="text-body-secondary mb-2">@{{ g.usuario.usuario }}</div>
+        <span class="badge {{ 'text-bg-primary' if g.usuario.papel == 'admin' else 'text-bg-secondary' }}">{{ 'Administrador' if g.usuario.papel == 'admin' else 'Usuário' }}</span>
+        <span class="badge text-bg-light border">{{ 'Pessoa jurídica' if g.usuario.tipo_pessoa == 'PJ' else 'Pessoa física' }}</span>
+        {% if g.usuario.totp_ativo %}<span class="badge text-bg-success"><i class="bi bi-shield-check me-1"></i>2FA</span>{% endif %}
+        <hr>
+        <dl class="row text-start small mb-0">
+          <dt class="col-6 text-body-secondary fw-normal">Membro desde</dt><dd class="col-6 text-end">{{ g.usuario.criado_em|data(false) }}</dd>
+          <dt class="col-6 text-body-secondary fw-normal">Último acesso</dt><dd class="col-6 text-end">{{ g.usuario.ultimo_login|data }}</dd>
+          <dt class="col-6 text-body-secondary fw-normal">Clientes cadastrados</dt><dd class="col-6 text-end mb-0">{{ total_clientes }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8 d-grid gap-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-vcard me-2"></i>Dados pessoais</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="nome">Nome completo</label>
+              <input class="form-control" id="nome" name="nome" value="{{ g.usuario.nome }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="email">E-mail</label>
+              <input class="form-control" type="email" id="email" name="email" value="{{ g.usuario.email }}" required>
+            </div>
+          </div>
+          <button class="btn btn-primary mt-3"><i class="bi bi-check2 me-1"></i>Salvar dados</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-file-earmark-person me-2"></i>Documentos</span>
+        <span class="badge text-bg-success"><i class="bi bi-patch-check me-1"></i>Validados</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          {% if g.usuario.tipo_pessoa == 'PJ' %}
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-building"></i><div><small>Empresa</small>{{ g.usuario.razao_social }}</div></div></div>
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-upc"></i><div><small>CNPJ</small>{{ g.usuario.cnpj|cnpj }}</div></div></div>
+          {% endif %}
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-person-vcard"></i><div><small>CPF{% if g.usuario.tipo_pessoa == 'PJ' %} do responsável{% endif %}</small>{{ g.usuario.cpf|cpf }}</div></div></div>
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-card-text"></i><div><small>RG</small>{{ g.usuario.rg or '—' }}</div></div></div>
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-cake2"></i><div><small>Data de nascimento</small>{{ g.usuario.data_nascimento|data(false) }}</div></div></div>
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-phone"></i><div><small>Celular</small>{{ g.usuario.telefone|telefone }} {% if g.usuario.telefone_verificado %}<span class="badge text-bg-success">verificado</span>{% elif g.usuario.telefone %}<a href="{{ url_for('conta.conexoes') }}" class="small">verificar</a>{% endif %}</div></div></div>
+        </div>
+        <p class="small text-body-secondary mt-3 mb-0"><i class="bi bi-lock me-1"></i>Por segurança, documentos não podem ser alterados aqui. Em caso de erro, procure um administrador.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

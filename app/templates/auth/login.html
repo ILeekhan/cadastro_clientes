@@ -1,0 +1,29 @@
+{% extends "auth/base_auth.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block formulario %}
+<h2 class="fw-bold mb-1">Entrar</h2>
+<p class="text-body-secondary mb-4">Acesse sua conta para gerenciar os clientes.</p>
+{% include "partials/social.html" %}
+<div class="divisor-ou"><span>ou entre com usuário e senha</span></div>
+<form method="post" novalidate>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="mb-3">
+    <label class="form-label" for="usuario">Usuário ou e-mail</label>
+    <div class="input-group">
+      <span class="input-group-text"><i class="bi bi-person"></i></span>
+      <input class="form-control" id="usuario" name="usuario" value="{{ request.form.usuario }}" autocomplete="username" required>
+    </div>
+  </div>
+  <div class="mb-4">
+    <label class="form-label" for="senha">Senha</label>
+    <div class="input-group">
+      <span class="input-group-text"><i class="bi bi-lock"></i></span>
+      <input class="form-control" type="password" id="senha" name="senha" autocomplete="current-password" required>
+      <button class="btn btn-outline-secondary" type="button" data-mostrar-senha="senha" aria-label="Mostrar senha"><i class="bi bi-eye"></i></button>
+    </div>
+  </div>
+  <button class="btn btn-primary w-100 py-2">Entrar <i class="bi bi-arrow-right ms-1"></i></button>
+</form>
+<p class="text-center text-body-secondary mt-4 mb-0">Não tem conta? <a href="{{ url_for('auth.registrar') }}">Cadastre-se</a></p>
+{% endblock %}

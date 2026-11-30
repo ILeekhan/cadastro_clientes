@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Ativar 2FA{% endblock %}
+{% block conteudo %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{{ url_for('conta.seguranca') }}">Segurança</a></li>
+    <li class="breadcrumb-item active">Ativar verificação em duas etapas</li>
+  </ol>
+</nav>
+<div class="card form-card">
+  <div class="card-header"><i class="bi bi-shield-plus me-2"></i>Ativar verificação em duas etapas</div>
+  <div class="card-body p-4">
+    <div class="row g-4 align-items-center">
+      <div class="col-md-5 text-center">
+        <img src="{{ qr }}" alt="QR code para configurar o autenticador" class="qr-code img-fluid">
+      </div>
+      <div class="col-md-7">
+        <ol class="passos">
+          <li>Instale um aplicativo autenticador no celular (Google Authenticator, Microsoft Authenticator, Authy…).</li>
+          <li>No aplicativo, escolha <strong>adicionar conta</strong> e escaneie o QR code ao lado.</li>
+          <li>Sem câmera? Digite esta chave manualmente:
+            <div class="d-flex gap-2 align-items-center mt-2">
+              <code class="chave-secreta" id="chave">{{ segredo }}</code>
+              <button type="button" class="btn btn-sm btn-icon" data-copiar="chave" title="Copiar"><i class="bi bi-clipboard"></i></button>
+            </div>
+          </li>
+          <li>Digite o código de 6 dígitos exibido no aplicativo:</li>
+        </ol>
+        <form method="post" class="d-flex gap-2" novalidate>
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input class="form-control form-control-lg text-center codigo-otp" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required autofocus>
+          <button class="btn btn-primary px-4">Ativar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

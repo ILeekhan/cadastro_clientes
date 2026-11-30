@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import form_post %}
+{% block titulo %}{{ cliente.nome }}{% endblock %}
+{% block conteudo %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{{ url_for('clientes.lista') }}">Clientes</a></li>
+    <li class="breadcrumb-item active">{{ cliente.nome }}</li>
+  </ol>
+</nav>
+<div class="card form-card">
+  <div class="card-body p-4">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+      <span class="avatar avatar-xl">{{ cliente.nome[:1]|upper }}</span>
+      <div class="flex-grow-1">
+        <h1 class="h4 fw-bold mb-0">{{ cliente.nome }}</h1>
+        <div class="text-body-secondary">Cliente #{{ cliente.id }}</div>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('clientes.editar', cliente_id=cliente.id) }}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Editar</a>
+        {% if pode_excluir %}
+        {% call form_post(url_for('clientes.excluir', cliente_id=cliente.id), 'Excluir o cliente “' ~ cliente.nome ~ '”? Esta ação não pode ser desfeita.') %}
+          <button class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Excluir</button>
+        {% endcall %}
+        {% endif %}
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="info-item"><i class="bi bi-envelope"></i><div><small>E-mail</small>{% if cliente.email %}<a href="mailto:{{ cliente.email }}">{{ cliente.email }}</a>{% else %}—{% endif %}</div></div>
+      </div>
+      <div class="col-md-6">
+        <div class="info-item"><i class="bi bi-telephone"></i><div><small>Telefone</small>{{ cliente.telefone|telefone }}</div></div>
+      </div>
+      <div class="col-md-6">
+        <div class="info-item"><i class="bi bi-person-vcard"></i><div><small>CPF</small>{{ cliente.cpf|cpf }}</div></div>
+      </div>
+      <div class="col-md-6">
+        <div class="info-item"><i class="bi bi-geo-alt"></i><div><small>Cidade/UF</small>{{ cliente.cidade or '—' }}{% if cliente.estado %} / {{ cliente.estado }}{% endif %}</div></div>
+      </div>
+      <div class="col-12">
+        <div class="info-item"><i class="bi bi-chat-left-text"></i><div><small>Observações</small><span class="pre-wrap">{{ cliente.observacoes or '—' }}</span></div></div>
+      </div>
+    </div>
+    <hr class="my-4">
+    <div class="d-flex flex-wrap gap-4 small text-body-secondary">
+      <span><i class="bi bi-person me-1"></i>Cadastrado por {{ cliente.criado_por_nome or 'sistema' }}</span>
+      <span><i class="bi bi-calendar-plus me-1"></i>{{ cliente.criado_em|data }}</span>
+      {% if cliente.atualizado_em %}<span><i class="bi bi-arrow-repeat me-1"></i>Atualizado em {{ cliente.atualizado_em|data }}</span>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

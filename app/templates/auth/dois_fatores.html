@@ -1,0 +1,19 @@
+{% extends "auth/base_auth.html" %}
+{% block titulo %}Verificação em duas etapas{% endblock %}
+{% block formulario %}
+<div class="text-center mb-4">
+  <div class="icone-destaque mx-auto mb-3"><i class="bi bi-shield-lock"></i></div>
+  <h2 class="fw-bold mb-1">Verificação em duas etapas</h2>
+  <p class="text-body-secondary mb-0">Digite o código de 6 dígitos do seu aplicativo autenticador.</p>
+</div>
+<form method="post" novalidate>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input class="form-control form-control-lg text-center codigo-otp mb-3" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="000000" autofocus required>
+  <button class="btn btn-primary w-100 py-2">Verificar</button>
+</form>
+<details class="mt-4 small">
+  <summary class="text-body-secondary">Perdeu acesso ao autenticador?</summary>
+  <p class="mt-2 mb-0 text-body-secondary">Digite no campo acima um dos seus <strong>códigos de recuperação</strong> (formato XXXXX-XXXXX). Se não tiver mais nenhum, peça a um administrador para redefinir sua verificação em duas etapas.</p>
+</details>
+<p class="text-center mt-4 mb-0"><a href="{{ url_for('auth.login') }}" class="small">Voltar ao login</a></p>
+{% endblock %}

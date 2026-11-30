@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import paginacao %}
+{% block titulo %}Auditoria{% endblock %}
+{% block conteudo %}
+<div class="mb-3">
+  <h1 class="h4 fw-bold mb-0">Trilha de auditoria</h1>
+  <small class="text-body-secondary">Registro de todas as ações relevantes realizadas no sistema.</small>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2">
+      <div class="col-md-6">
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input class="form-control" name="q" value="{{ filtros.q }}" placeholder="Usuário, detalhes ou IP">
+        </div>
+      </div>
+      <div class="col-8 col-md-4">
+        <select class="form-select" name="acao" aria-label="Ação">
+          <option value="">Todas as ações</option>
+          {% for chave, rotulo in acoes.items() %}<option value="{{ chave }}" {% if filtros.acao == chave %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-4 col-md-2 d-grid"><button class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Filtrar</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th class="ps-3">Data/hora</th><th>Usuário</th><th>Ação</th><th>Detalhes</th><th class="d-none d-md-table-cell pe-3">IP</th></tr></thead>
+      <tbody>
+        {% for l in logs %}
+        <tr>
+          <td class="ps-3 text-nowrap small">{{ l.criado_em|data }}</td>
+          <td class="text-nowrap">{{ '@' ~ l.usuario if l.usuario else '—' }}</td>
+          <td><span class="badge badge-acao acao-{{ l.acao.split('_')[0] }}">{{ l.acao|acao_log }}</span></td>
+          <td class="small text-body-secondary">{{ l.detalhes or '' }}</td>
+          <td class="d-none d-md-table-cell small text-body-secondary pe-3">{{ l.ip or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-body-secondary py-4">Nenhum registro encontrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ paginacao(pag, 'admin.logs') }}
+{% endblock %}

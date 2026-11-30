@@ -1,0 +1,19 @@
+{% extends "auth/base_auth.html" %}
+{% block titulo %}Completar cadastro{% endblock %}
+{% block formulario %}
+<h2 class="fw-bold mb-1">Complete seu cadastro</h2>
+<p class="text-body-secondary mb-4">Olá, {{ g.usuario.nome.split()[0] }}! Para continuar usando o sistema, precisamos confirmar sua identidade e maioridade.</p>
+<form method="post" novalidate>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% include "partials/identidade.html" %}
+  <div class="form-check mb-4">
+    <input class="form-check-input" type="checkbox" id="termos" name="termos" value="1" {% if form.termos %}checked{% endif %}>
+    <label class="form-check-label small" for="termos">Declaro ter <strong>18 anos ou mais</strong> e que os dados informados são verdadeiros.</label>
+  </div>
+  <button class="btn btn-primary w-100 py-2">Salvar e continuar</button>
+</form>
+<form method="post" action="{{ url_for('auth.logout') }}" class="text-center mt-3">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <button class="btn btn-link btn-sm text-body-secondary">Sair</button>
+</form>
+{% endblock %}

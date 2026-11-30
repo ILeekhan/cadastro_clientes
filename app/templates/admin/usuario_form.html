@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar usuário' if editando else 'Novo usuário' }}{% if editando %}
+<div class="row g-4 mt-1 form-card">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-file-earmark-person me-2"></i>Identidade</div>
+      <div class="card-body small">
+        {% if alvo.cadastro_completo %}
+        <dl class="row mb-0">
+          <dt class="col-5 fw-normal text-body-secondary">Tipo</dt><dd class="col-7">{{ 'Pessoa jurídica' if alvo.tipo_pessoa == 'PJ' else 'Pessoa física' }}</dd>
+          {% if alvo.tipo_pessoa == 'PJ' %}
+          <dt class="col-5 fw-normal text-body-secondary">Empresa</dt><dd class="col-7">{{ alvo.razao_social }}</dd>
+          <dt class="col-5 fw-normal text-body-secondary">CNPJ</dt><dd class="col-7">{{ alvo.cnpj|cnpj }}</dd>
+          {% endif %}
+          <dt class="col-5 fw-normal text-body-secondary">CPF</dt><dd class="col-7">{{ alvo.cpf|mascara('cpf') }}</dd>
+          <dt class="col-5 fw-normal text-body-secondary">RG</dt><dd class="col-7">{{ alvo.rg|mascara('rg') if alvo.rg else '—' }}</dd>
+          <dt class="col-5 fw-normal text-body-secondary">Nascimento</dt><dd class="col-7">{{ alvo.data_nascimento|data(false) }}</dd>
+          <dt class="col-5 fw-normal text-body-secondary">Celular</dt><dd class="col-7 mb-0">{{ alvo.telefone|mascara('telefone') if alvo.telefone else '—' }}{% if alvo.telefone_verificado %} <span class="badge text-bg-success">verificado</span>{% endif %}</dd>
+        </dl>
+        {% else %}
+        <p class="mb-0 text-warning-emphasis"><i class="bi bi-hourglass-split me-1"></i>O usuário informará documentos e data de nascimento no próximo login.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-shield-lock me-2"></i>Segurança</div>
+      <div class="card-body small d-grid gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="flex-grow-1">Verificação em duas etapas: {% if alvo.totp_ativo %}<span class="badge text-bg-success">ativa</span>{% else %}<span class="badge text-bg-secondary">inativa</span>{% endif %}</span>
+          {% if alvo.totp_ativo %}
+          <form method="post" action="{{ url_for('admin.redefinir_2fa', usuario_id=alvo.id) }}" data-confirmar="Redefinir a verificação em duas etapas de “{{ alvo.usuario }}”? Use apenas se o usuário perdeu o acesso ao autenticador.">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-warning">Redefinir</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="flex-grow-1">Tokens de API ativos: <strong>{{ tokens_ativos }}</strong></span>
+          {% if tokens_ativos %}
+          <form method="post" action="{{ url_for('admin.revogar_tokens', usuario_id=alvo.id) }}" data-confirmar="Revogar todos os tokens de API de “{{ alvo.usuario }}”?">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger">Revogar todos</button>
+          </form>
+          {% endif %}
+        </div>
+        <div>Contas conectadas:
+          {% for v in vinculos %}<span class="badge text-bg-light border ms-1"><i class="bi bi-{{ v.provedor }} me-1"></i>{{ v.email or v.provedor }}</span>{% else %}<span class="text-body-secondary">nenhuma</span>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block conteudo %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{{ url_for('admin.usuarios') }}">Usuários</a></li>
+    <li class="breadcrumb-item active">{{ 'Editar' if editando else 'Novo' }}</li>
+  </ol>
+</nav>
+<div class="card form-card">
+  <div class="card-header"><i class="bi bi-{{ 'person-gear' if editando else 'person-plus' }} me-2"></i>{{ 'Editar usuário' if editando else 'Criar novo usuário' }}</div>
+  <div class="card-body">
+    {% if editando %}
+    <div class="d-flex flex-wrap gap-4 small text-body-secondary mb-4">
+      <span><i class="bi bi-calendar-plus me-1"></i>Criado em {{ alvo.criado_em|data }}</span>
+      <span><i class="bi bi-box-arrow-in-right me-1"></i>Último acesso: {{ alvo.ultimo_login|data }}</span>
+    </div>
+    {% endif %}
+    <form method="post" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <h6 class="form-section">Identificação</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-12">
+          <label class="form-label" for="nome">Nome completo <span class="text-danger">*</span></label>
+          <input class="form-control" id="nome" name="nome" value="{{ form.nome or '' }}" required>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="usuario">Usuário <span class="text-danger">*</span></label>
+          <input class="form-control" id="usuario" name="usuario" value="{{ form.usuario or '' }}" required>
+        </div>
+        <div class="col-md-7">
+          <label class="form-label" for="email">E-mail <span class="text-danger">*</span></label>
+          <input class="form-control" type="email" id="email" name="email" value="{{ form.email or '' }}" required>
+        </div>
+      </div>
+      <h6 class="form-section">Permissões</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-5">
+          <label class="form-label" for="papel">Papel</label>
+          <select class="form-select" id="papel" name="papel" {% if proprio %}disabled{% endif %}>
+            <option value="usuario" {% if form.papel == 'usuario' %}selected{% endif %}>Usuário — gerencia clientes</option>
+            <option value="admin" {% if form.papel == 'admin' %}selected{% endif %}>Administrador — acesso total</option>
+          </select>
+          {% if proprio %}<input type="hidden" name="papel" value="admin"><div class="form-text">Você não pode alterar seu próprio papel.</div>{% endif %}
+        </div>
+        <div class="col-md-7 d-flex align-items-end">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" role="switch" id="ativo" name="ativo" value="1" {% if form.ativo and form.ativo|string != '0' %}checked{% endif %} {% if proprio %}disabled{% endif %}>
+            <label class="form-check-label" for="ativo">Conta ativa (pode fazer login)</label>
+            {% if proprio %}<input type="hidden" name="ativo" value="1">{% endif %}
+          </div>
+        </div>
+      </div>
+      <h6 class="form-section">{{ 'Redefinir senha' if editando else 'Senha' }}</h6>
+      {% if editando %}<p class="small text-body-secondary">Deixe em branco para manter a senha atual.</p>{% endif %}
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label" for="senha">{{ 'Nova senha' if editando else 'Senha' }}{% if not editando %} <span class="text-danger">*</span>{% endif %}</label>
+          <div class="input-group">
+            <input class="form-control" type="password" id="senha" name="senha" autocomplete="new-password" data-forca-senha>
+            <button class="btn btn-outline-secondary" type="button" data-mostrar-senha="senha" aria-label="Mostrar senha"><i class="bi bi-eye"></i></button>
+            <button class="btn btn-outline-secondary" type="button" data-gerar-senha title="Gerar senha forte"><i class="bi bi-magic"></i></button>
+          </div>
+          <div class="progress forca-senha mt-2" role="progressbar" aria-label="Força da senha"><div class="progress-bar"></div></div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="confirmar_senha">Confirmar senha</label>
+          <input class="form-control" type="password" id="confirmar_senha" name="confirmar_senha" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="d-flex gap-2 justify-content-end">
+        <a href="{{ url_for('admin.usuarios') }}" class="btn btn-light">Cancelar</a>
+        <button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>{{ 'Salvar alterações' if editando else 'Criar usuário' }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% if editando %}
+<div class="row g-4 mt-1 form-card">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-file-earmark-person me-2"></i>Identidade</div>
+      <div class="card-body small">
+        {% if alvo.cadastro_completo %}
+        <dl class="row mb-0">
+          <dt class="col-5 fw-normal text-body-secondary">Tipo</dt><dd class="col-7">{{ 'Pessoa jurídica' if alvo.tipo_pessoa == 'PJ' else 'Pessoa física' }}</dd>
+          {% if alvo.tipo_pessoa == 'PJ' %}
+          <dt class="col-5 fw-normal text-body-secondary">Empresa</dt><dd class="col-7">{{ alvo.razao_social }}</dd>
+          <dt class="col-5 fw-normal text-body-secondary">CNPJ</dt><dd class="col-7">{{ alvo.cnpj|cnpj }}</dd>
+          {% endif %}
+          <dt class="col-5 fw-normal text-body-secondary">CPF</dt><dd class="col-7">{{ alvo.cpf|mascara('cpf') }}</dd>
+          <dt class="col-5 fw-normal text-body-secondary">RG</dt><dd class="col-7">{{ alvo.rg|mascara('rg') if alvo.rg else '—' }}</dd>
+          <dt class="col-5 fw-normal text-body-secondary">Nascimento</dt><dd class="col-7">{{ alvo.data_nascimento|data(false) }}</dd>
+          <dt class="col-5 fw-normal text-body-secondary">Celular</dt><dd class="col-7 mb-0">{{ alvo.telefone|mascara('telefone') if alvo.telefone else '—' }}{% if alvo.telefone_verificado %} <span class="badge text-bg-success">verificado</span>{% endif %}</dd>
+        </dl>
+        {% else %}
+        <p class="mb-0 text-warning-emphasis"><i class="bi bi-hourglass-split me-1"></i>O usuário informará documentos e data de nascimento no próximo login.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-shield-lock me-2"></i>Segurança</div>
+      <div class="card-body small d-grid gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="flex-grow-1">Verificação em duas etapas: {% if alvo.totp_ativo %}<span class="badge text-bg-success">ativa</span>{% else %}<span class="badge text-bg-secondary">inativa</span>{% endif %}</span>
+          {% if alvo.totp_ativo %}
+          <form method="post" action="{{ url_for('admin.redefinir_2fa', usuario_id=alvo.id) }}" data-confirmar="Redefinir a verificação em duas etapas de “{{ alvo.usuario }}”? Use apenas se o usuário perdeu o acesso ao autenticador.">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-warning">Redefinir</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="flex-grow-1">Tokens de API ativos: <strong>{{ tokens_ativos }}</strong></span>
+          {% if tokens_ativos %}
+          <form method="post" action="{{ url_for('admin.revogar_tokens', usuario_id=alvo.id) }}" data-confirmar="Revogar todos os tokens de API de “{{ alvo.usuario }}”?">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger">Revogar todos</button>
+          </form>
+          {% endif %}
+        </div>
+        <div>Contas conectadas:
+          {% for v in vinculos %}<span class="badge text-bg-light border ms-1"><i class="bi bi-{{ v.provedor }} me-1"></i>{{ v.email or v.provedor }}</span>{% else %}<span class="text-body-secondary">nenhuma</span>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

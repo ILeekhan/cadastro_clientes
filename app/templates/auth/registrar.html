@@ -1,0 +1,58 @@
+{% extends "auth/base_auth.html" %}
+{% block titulo %}Criar conta{% endblock %}
+{% block formulario %}
+<h2 class="fw-bold mb-1">Criar conta</h2>
+<p class="text-body-secondary mb-4">Preencha seus dados. Todas as informações são validadas e protegidas.</p>
+{% if primeiro_usuario %}
+<div class="alert alert-info small"><i class="bi bi-stars me-1"></i>Nenhum usuário cadastrado ainda: esta conta será a de <strong>administrador</strong>.</div>
+{% endif %}
+
+{% if social %}
+<div class="alert alert-success d-flex align-items-center gap-2 small">
+  <i class="bi bi-check-circle-fill"></i>
+  <div class="flex-grow-1">Conectado com <strong>{{ social_info.nome }}</strong>{% if social.email %} ({{ social.email }}){% endif %}. Senha opcional: você poderá entrar com {{ social_info.nome }}.</div>
+  <a href="{{ url_for('auth.registrar', cancelar_social=1) }}" class="small">Cancelar</a>
+</div>
+{% else %}
+{% include "partials/social.html" %}
+<div class="divisor-ou"><span>ou cadastre-se com e-mail</span></div>
+{% endif %}
+
+<form method="post" novalidate>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% include "partials/identidade.html" %}
+
+  <h6 class="form-section mt-4">Acesso</h6>
+  <div class="row g-3 mb-3">
+    <div class="col-sm-5">
+      <label class="form-label" for="usuario">Usuário <span class="text-danger">*</span></label>
+      <input class="form-control" id="usuario" name="usuario" value="{{ form.usuario or '' }}" autocomplete="username" pattern="[A-Za-z0-9_.\-]{3,30}" required>
+    </div>
+    <div class="col-sm-7">
+      <label class="form-label" for="email">E-mail <span class="text-danger">*</span></label>
+      <input class="form-control" type="email" id="email" name="email" value="{{ form.email or '' }}" autocomplete="email" {% if social and social.email %}readonly{% endif %} required>
+    </div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6">
+      <label class="form-label" for="senha">Senha {% if not social %}<span class="text-danger">*</span>{% else %}<span class="small text-body-secondary">(opcional)</span>{% endif %}</label>
+      <div class="input-group">
+        <input class="form-control" type="password" id="senha" name="senha" autocomplete="new-password" data-forca-senha {% if not social %}required{% endif %}>
+        <button class="btn btn-outline-secondary" type="button" data-mostrar-senha="senha" aria-label="Mostrar senha"><i class="bi bi-eye"></i></button>
+      </div>
+      <div class="progress forca-senha mt-2" role="progressbar" aria-label="Força da senha"><div class="progress-bar"></div></div>
+      <div class="form-text">Mín. 8 caracteres, com letras e números.</div>
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label" for="confirmar_senha">Confirmar senha</label>
+      <input class="form-control" type="password" id="confirmar_senha" name="confirmar_senha" autocomplete="new-password">
+    </div>
+  </div>
+  <div class="form-check mb-4">
+    <input class="form-check-input" type="checkbox" id="termos" name="termos" value="1" {% if form.termos %}checked{% endif %}>
+    <label class="form-check-label small" for="termos">Declaro ter <strong>18 anos ou mais</strong>, que os dados informados são verdadeiros e concordo em usar os dados de clientes apenas para fins legítimos, conforme a LGPD.</label>
+  </div>
+  <button class="btn btn-primary w-100 py-2">Criar conta</button>
+</form>
+<p class="text-center text-body-secondary mt-4 mb-0">Já tem conta? <a href="{{ url_for('auth.login') }}">Entrar</a></p>
+{% endblock %}
