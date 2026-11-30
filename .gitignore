@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Dados locais (contêm informações pessoais e hashes de senha)
+database/*.db
+database/*.db-journal
+instance/
+
+# Ambiente
+.env
+.vscode/
+.idea/
+.DS_Store

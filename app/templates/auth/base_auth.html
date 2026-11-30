@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block corpo %}
+<div class="auth-wrapper">
+  <div class="auth-hero d-none d-lg-flex">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-4">
+        <span class="brand-logo brand-logo-lg"><i class="bi bi-people-fill"></i></span>
+        <span class="fs-4 fw-bold">CadClientes</span>
+      </div>
+      <h1 class="display-6 fw-bold mb-3">Gestão de clientes simples, segura e organizada.</h1>
+      <p class="opacity-75 mb-4">Cadastre, encontre e mantenha seus clientes atualizados em um só lugar — com controle de acesso por usuário e trilha completa de auditoria.</p>
+      <ul class="list-unstyled d-grid gap-2 opacity-90">
+        <li><i class="bi bi-check2-circle me-2"></i>Busca, filtros e exportação para CSV</li>
+        <li><i class="bi bi-check2-circle me-2"></i>Senhas criptografadas e bloqueio contra força bruta</li>
+        <li><i class="bi bi-check2-circle me-2"></i>Área administrativa com gestão de usuários</li>
+      </ul>
+    </div>
+  </div>
+  <div class="auth-form">
+    <div class="auth-card">
+      <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+        <span class="brand-logo"><i class="bi bi-people-fill"></i></span>
+        <span class="fs-5 fw-bold">CadClientes</span>
+      </div>
+      {% include "partials/flash.html" %}
+      {% block formulario %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

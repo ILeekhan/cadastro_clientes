@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import stat %}
+{% block titulo %}Painel administrativo{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Painel administrativo</h1>
+    <small class="text-body-secondary">Visão geral do sistema, usuários e atividade.</small>
+  </div>
+  <a href="{{ url_for('admin.novo_usuario') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Novo usuário</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">{{ stat('people', 'primary', 'Clientes', stats.clientes) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat('person-badge', 'success', 'Usuários ativos', stats.ativos, 'de ' ~ stats.usuarios ~ ' · ' ~ stats.admins ~ ' admin(s)') }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat('box-arrow-in-right', 'info', 'Logins hoje', stats.logins_hoje) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat('shield-exclamation', 'danger', 'Falhas de login hoje', stats.falhas_hoje) }}</div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Novos clientes — últimos 7 dias</div>
+      <div class="card-body">
+        <div class="mini-chart" role="img" aria-label="Novos clientes por dia nos últimos 7 dias">
+          {% for p in serie %}
+          <div class="mini-chart-col">
+            <span class="mini-chart-valor">{{ p.qtd }}</span>
+            <div class="mini-chart-barra" style="height: {{ (p.qtd / maximo * 100)|round(0) if p.qtd else 2 }}%" title="{{ p.rotulo }}: {{ p.qtd }}"></div>
+            <span class="mini-chart-rotulo">{{ p.rotulo }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-trophy me-2"></i>Usuários que mais cadastraram</div>
+      <ul class="list-group list-group-flush">
+        {% for r in ranking %}
+        <li class="list-group-item d-flex align-items-center gap-3">
+          <span class="ranking-pos">{{ loop.index }}</span>
+          <div class="flex-grow-1 min-w-0"><div class="fw-semibold text-truncate">{{ r.nome }}</div><small class="text-body-secondary">@{{ r.usuario }}</small></div>
+          <span class="badge text-bg-primary rounded-pill">{{ r.qtd }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-activity me-2"></i>Atividade recente</span>
+    <a href="{{ url_for('admin.logs') }}" class="small">Ver auditoria completa</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th class="d-none d-md-table-cell">Detalhes</th></tr></thead>
+      <tbody>
+        {% for l in logs %}
+        <tr>
+          <td class="text-nowrap small">{{ l.criado_em|data }}</td>
+          <td>{{ '@' ~ l.usuario if l.usuario else '—' }}</td>
+          <td><span class="badge badge-acao acao-{{ l.acao.split('_')[0] }}">{{ l.acao|acao_log }}</span></td>
+          <td class="d-none d-md-table-cell small text-body-secondary">{{ l.detalhes or '' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-body-secondary py-4">Nenhuma atividade registrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

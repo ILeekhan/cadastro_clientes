@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import paginacao, form_post %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Usuários do sistema</h1>
+    <small class="text-body-secondary">{{ pag.total }} usuário(s)</small>
+  </div>
+  <a href="{{ url_for('admin.novo_usuario') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Novo usuário</a>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2">
+      <div class="col-md-7">
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input class="form-control" name="q" value="{{ filtros.q }}" placeholder="Nome, usuário ou e-mail">
+        </div>
+      </div>
+      <div class="col-8 col-md-3">
+        <select class="form-select" name="papel" aria-label="Papel">
+          <option value="">Todos os papéis</option>
+          <option value="admin" {% if filtros.papel == 'admin' %}selected{% endif %}>Administradores</option>
+          <option value="usuario" {% if filtros.papel == 'usuario' %}selected{% endif %}>Usuários</option>
+        </select>
+      </div>
+      <div class="col-4 col-md-2 d-grid"><button class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Filtrar</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Usuário</th>
+          <th>Papel</th>
+          <th>Status</th>
+          <th class="d-none d-lg-table-cell">Último acesso</th>
+          <th class="d-none d-md-table-cell text-center">Clientes</th>
+          <th class="text-end">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in usuarios %}
+        {% set bloqueado = u.bloqueado_ate and u.bloqueado_ate > agora %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="avatar avatar-sm">{{ u.nome[:1]|upper }}</span>
+              <div class="min-w-0">
+                <div class="fw-semibold text-truncate">{{ u.nome }}{% if u.id == g.usuario.id %} <span class="badge text-bg-light border">você</span>{% endif %}</div>
+                <div class="small text-body-secondary text-truncate">@{{ u.usuario }} · {{ u.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{% if u.papel == 'admin' %}<span class="badge text-bg-primary"><i class="bi bi-shield-fill me-1"></i>Admin</span>{% else %}<span class="badge text-bg-secondary">Usuário</span>{% endif %}</td>
+          <td>
+            {% if bloqueado %}<span class="badge text-bg-warning"><i class="bi bi-lock-fill me-1"></i>Bloqueado</span>
+            {% elif u.ativo %}<span class="badge text-bg-success">Ativo</span>
+            {% else %}<span class="badge text-bg-danger">Inativo</span>{% endif %}
+          </td>
+          <td class="d-none d-lg-table-cell small">{{ u.ultimo_login|data }}</td>
+          <td class="d-none d-md-table-cell text-center">{{ u.total_clientes }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('admin.editar_usuario', usuario_id=u.id) }}" class="btn btn-sm btn-icon" title="Editar"><i class="bi bi-pencil"></i></a>
+            {% if bloqueado %}
+              {% call form_post(url_for('admin.desbloquear', usuario_id=u.id)) %}
+                <button class="btn btn-sm btn-icon text-warning" title="Desbloquear"><i class="bi bi-unlock"></i></button>
+              {% endcall %}
+            {% endif %}
+            {% if u.id != g.usuario.id %}
+              {% call form_post(url_for('admin.alternar_status', usuario_id=u.id), ('Desativar' if u.ativo else 'Ativar') ~ ' o usuário “' ~ u.usuario ~ '”?') %}
+                <button class="btn btn-sm btn-icon" title="{{ 'Desativar' if u.ativo else 'Ativar' }}"><i class="bi bi-{{ 'toggle-on text-success' if u.ativo else 'toggle-off' }}"></i></button>
+              {% endcall %}
+              {% call form_post(url_for('admin.excluir_usuario', usuario_id=u.id), 'Excluir o usuário “' ~ u.usuario ~ '”? Os clientes cadastrados por ele serão mantidos.') %}
+                <button class="btn btn-sm btn-icon text-danger" title="Excluir"><i class="bi bi-trash"></i></button>
+              {% endcall %}
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-body-secondary py-4">Nenhum usuário encontrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ paginacao(pag, 'admin.usuarios') }}
+{% endblock %}

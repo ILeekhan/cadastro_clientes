@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import paginacao, form_post %}
+{% block titulo %}Clientes{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Clientes</h1>
+    <small class="text-body-secondary">{{ pag.total }} cliente(s) encontrado(s)</small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('clientes.exportar', **request.args.to_dict()) }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv me-1"></i>Exportar CSV</a>
+    <a href="{{ url_for('clientes.novo') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Novo cliente</a>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small mb-1" for="q">Buscar</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input class="form-control" id="q" name="q" value="{{ filtros.q }}" placeholder="Nome, e-mail, cidade, telefone ou CPF">
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="estado">Estado</label>
+        <select class="form-select" id="estado" name="estado">
+          <option value="">Todos</option>
+          {% for uf in estados %}<option {% if filtros.estado == uf %}selected{% endif %}>{{ uf }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="ordem">Ordenar por</label>
+        <select class="form-select" id="ordem" name="ordem">
+          {% for valor, rotulo in [('nome', 'Nome (A-Z)'), ('-nome', 'Nome (Z-A)'), ('recentes', 'Mais recentes'), ('antigos', 'Mais antigos'), ('cidade', 'Cidade')] %}
+          <option value="{{ valor }}" {% if ordem == valor %}selected{% endif %}>{{ rotulo }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2 align-items-center">
+        <div class="form-check form-switch me-auto mb-0 mt-md-4">
+          <input class="form-check-input" type="checkbox" role="switch" id="meus" name="meus" value="1" {% if filtros.meus %}checked{% endif %}>
+          <label class="form-check-label small" for="meus">Só os meus</label>
+        </div>
+        <button class="btn btn-primary"><i class="bi bi-funnel"></i></button>
+        {% if filtros.q or filtros.estado or filtros.meus %}<a href="{{ url_for('clientes.lista') }}" class="btn btn-light" title="Limpar filtros"><i class="bi bi-x-lg"></i></a>{% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  {% if clientes %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th class="d-none d-md-table-cell">Telefone</th>
+          <th class="d-none d-lg-table-cell">Cidade/UF</th>
+          <th class="d-none d-xl-table-cell">Cadastrado por</th>
+          <th class="text-end">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in clientes %}
+        <tr>
+          <td>
+            <a href="{{ url_for('clientes.detalhe', cliente_id=c.id) }}" class="d-flex align-items-center gap-2 text-reset text-decoration-none">
+              <span class="avatar avatar-sm">{{ c.nome[:1]|upper }}</span>
+              <span class="min-w-0">
+                <span class="d-block fw-semibold text-truncate">{{ c.nome }}</span>
+                <span class="d-block small text-body-secondary text-truncate">{{ c.email or '—' }}</span>
+              </span>
+            </a>
+          </td>
+          <td class="d-none d-md-table-cell text-nowrap">{{ c.telefone|telefone }}</td>
+          <td class="d-none d-lg-table-cell">{{ c.cidade or '—' }}{% if c.estado %}<span class="badge text-bg-light border ms-1">{{ c.estado }}</span>{% endif %}</td>
+          <td class="d-none d-xl-table-cell small text-body-secondary">{{ c.criado_por_nome or '—' }}<br>{{ c.criado_em|data(false) }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('clientes.detalhe', cliente_id=c.id) }}" class="btn btn-sm btn-icon" title="Ver"><i class="bi bi-eye"></i></a>
+            <a href="{{ url_for('clientes.editar', cliente_id=c.id) }}" class="btn btn-sm btn-icon" title="Editar"><i class="bi bi-pencil"></i></a>
+            {% if pode_excluir(c) %}
+            {% call form_post(url_for('clientes.excluir', cliente_id=c.id), 'Excluir o cliente “' ~ c.nome ~ '”? Esta ação não pode ser desfeita.') %}
+              <button class="btn btn-sm btn-icon text-danger" title="Excluir"><i class="bi bi-trash"></i></button>
+            {% endcall %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body empty-state">
+    <i class="bi bi-search"></i>
+    <p class="mb-2">Nenhum cliente encontrado{% if filtros.q or filtros.estado or filtros.meus %} com esses filtros{% endif %}.</p>
+    <a href="{{ url_for('clientes.novo') }}" class="btn btn-sm btn-primary">Cadastrar cliente</a>
+  </div>
+  {% endif %}
+</div>
+{{ paginacao(pag, 'clientes.lista') }}
+{% endblock %}

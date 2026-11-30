@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Painel{% endblock %} · CadClientes</title>
+  <script>
+    try { const t = localStorage.getItem("tema"); if (t) document.documentElement.setAttribute("data-bs-theme", t); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%234f46e5'/><text x='8' y='12' font-size='10' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>C</text></svg>">
+</head>
+<body>
+{% block corpo %}
+<div class="layout">
+  <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-logo"><i class="bi bi-people-fill"></i></span>
+      <span>CadClientes</span>
+      <button type="button" class="btn-close btn-close-white d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Fechar"></button>
+    </div>
+    {% set ep = request.endpoint or '' %}
+    <nav class="sidebar-nav">
+      <div class="nav-section">Principal</div>
+      <a class="nav-link {% if ep == 'index' %}active{% endif %}" href="{{ url_for('index') }}"><i class="bi bi-grid-1x2"></i> Início</a>
+      <a class="nav-link {% if ep in ('clientes.lista', 'clientes.detalhe', 'clientes.editar') %}active{% endif %}" href="{{ url_for('clientes.lista') }}"><i class="bi bi-person-lines-fill"></i> Clientes</a>
+      <a class="nav-link {% if ep == 'clientes.novo' %}active{% endif %}" href="{{ url_for('clientes.novo') }}"><i class="bi bi-person-plus"></i> Novo cliente</a>
+      {% if g.usuario.papel == 'admin' %}
+      <div class="nav-section">Administração</div>
+      <a class="nav-link {% if ep == 'admin.painel' %}active{% endif %}" href="{{ url_for('admin.painel') }}"><i class="bi bi-speedometer2"></i> Painel admin</a>
+      <a class="nav-link {% if ep in ('admin.usuarios', 'admin.novo_usuario', 'admin.editar_usuario') %}active{% endif %}" href="{{ url_for('admin.usuarios') }}"><i class="bi bi-shield-lock"></i> Usuários</a>
+      <a class="nav-link {% if ep == 'admin.logs' %}active{% endif %}" href="{{ url_for('admin.logs') }}"><i class="bi bi-journal-text"></i> Auditoria</a>
+      {% endif %}
+      <div class="nav-section">Conta</div>
+      <a class="nav-link {% if ep == 'auth.perfil' %}active{% endif %}" href="{{ url_for('auth.perfil') }}"><i class="bi bi-person-circle"></i> Meu perfil</a>
+    </nav>
+    <div class="sidebar-footer">v{{ versao }}</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Abrir menu"><i class="bi bi-list fs-4"></i></button>
+      <div class="topbar-title">{% block cabecalho %}{{ self.titulo() }}{% endblock %}</div>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <button class="btn btn-icon" type="button" id="alternar-tema" title="Alternar tema claro/escuro"><i class="bi bi-moon-stars"></i></button>
+        <div class="dropdown">
+          <button class="btn user-chip dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="avatar">{{ g.usuario.nome[:1]|upper }}</span>
+            <span class="d-none d-sm-inline text-start lh-sm">
+              <span class="d-block fw-semibold small">{{ g.usuario.nome.split()[0] }}</span>
+              <span class="d-block text-body-secondary" style="font-size:.72rem">{{ 'Administrador' if g.usuario.papel == 'admin' else 'Usuário' }}</span>
+            </span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li><span class="dropdown-item-text small text-body-secondary">@{{ g.usuario.usuario }}</span></li>
+            <li><a class="dropdown-item" href="{{ url_for('auth.perfil') }}"><i class="bi bi-person me-2"></i>Meu perfil</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Sair</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      {% include "partials/flash.html" %}
+      {% block conteudo %}{% endblock %}
+    </main>
+    <footer class="footer">© {{ ano_atual }} CadClientes · Sistema de Cadastro de Clientes</footer>
+  </div>
+</div>
+{% endblock %}
+
+<div class="modal fade" id="modal-confirmar" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>Confirmar ação</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body" id="modal-confirmar-texto">Tem certeza?</div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="modal-confirmar-ok">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

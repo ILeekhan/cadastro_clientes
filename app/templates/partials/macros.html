@@ -1,0 +1,43 @@
+{% macro paginacao(pag, endpoint) %}
+{% if pag.paginas > 1 %}
+<nav aria-label="Paginação" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+  <small class="text-body-secondary">Página {{ pag.pagina }} de {{ pag.paginas }} · {{ pag.total }} registro(s)</small>
+  {% set args = request.args.to_dict() %}
+  <ul class="pagination pagination-sm mb-0">
+    <li class="page-item {% if not pag.tem_anterior %}disabled{% endif %}">
+      <a class="page-link" href="{{ url_for(endpoint, **dict(args, pagina=pag.pagina - 1)) }}" aria-label="Anterior"><i class="bi bi-chevron-left"></i></a>
+    </li>
+    {% for p in range(1, pag.paginas + 1) %}
+      {% if p == 1 or p == pag.paginas or (p >= pag.pagina - 2 and p <= pag.pagina + 2) %}
+        <li class="page-item {% if p == pag.pagina %}active{% endif %}"><a class="page-link" href="{{ url_for(endpoint, **dict(args, pagina=p)) }}">{{ p }}</a></li>
+      {% elif p == pag.pagina - 3 or p == pag.pagina + 3 %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+    <li class="page-item {% if not pag.tem_proxima %}disabled{% endif %}">
+      <a class="page-link" href="{{ url_for(endpoint, **dict(args, pagina=pag.pagina + 1)) }}" aria-label="Próxima"><i class="bi bi-chevron-right"></i></a>
+    </li>
+  </ul>
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro form_post(action, texto_confirmacao=None, classe='d-inline') %}
+<form method="post" action="{{ action }}" class="{{ classe }}" {% if texto_confirmacao %}data-confirmar="{{ texto_confirmacao }}"{% endif %}>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {{ caller() }}
+</form>
+{% endmacro %}
+
+{% macro stat(icone, cor, rotulo, valor, extra=None) %}
+<div class="card stat-card h-100">
+  <div class="card-body d-flex align-items-center gap-3">
+    <div class="stat-icon bg-{{ cor }}-subtle text-{{ cor }}-emphasis"><i class="bi bi-{{ icone }}"></i></div>
+    <div>
+      <div class="stat-label">{{ rotulo }}</div>
+      <div class="stat-value">{{ valor }}</div>
+      {% if extra %}<div class="small text-body-secondary">{{ extra }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endmacro %}

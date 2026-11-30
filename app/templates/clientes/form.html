@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar cliente' if editando else 'Novo cliente' }}{% endblock %}
+{% block conteudo %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{{ url_for('clientes.lista') }}">Clientes</a></li>
+    {% if editando %}<li class="breadcrumb-item"><a href="{{ url_for('clientes.detalhe', cliente_id=cliente.id) }}">{{ cliente.nome }}</a></li>{% endif %}
+    <li class="breadcrumb-item active">{{ 'Editar' if editando else 'Novo' }}</li>
+  </ol>
+</nav>
+<div class="card form-card">
+  <div class="card-header"><i class="bi bi-{{ 'pencil-square' if editando else 'person-plus' }} me-2"></i>{{ 'Editar cliente' if editando else 'Cadastrar novo cliente' }}</div>
+  <div class="card-body">
+    <form method="post" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <h6 class="form-section">Dados pessoais</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-8">
+          <label class="form-label" for="nome">Nome completo <span class="text-danger">*</span></label>
+          <input class="form-control" id="nome" name="nome" value="{{ cliente.nome or '' }}" maxlength="120" required autofocus>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="cpf">CPF</label>
+          <input class="form-control" id="cpf" name="cpf" value="{{ cliente.cpf|cpf if cliente.cpf else '' }}" data-mascara="cpf" inputmode="numeric" placeholder="000.000.000-00">
+        </div>
+      </div>
+      <h6 class="form-section">Contato</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-7">
+          <label class="form-label" for="email">E-mail <span class="text-danger">*</span></label>
+          <input class="form-control" type="email" id="email" name="email" value="{{ cliente.email or '' }}" required>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="telefone">Telefone</label>
+          <input class="form-control" id="telefone" name="telefone" value="{{ cliente.telefone or '' }}" data-mascara="telefone" inputmode="tel" placeholder="(00) 00000-0000">
+        </div>
+      </div>
+      <h6 class="form-section">Endereço</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-8">
+          <label class="form-label" for="cidade">Cidade</label>
+          <input class="form-control" id="cidade" name="cidade" value="{{ cliente.cidade or '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="estado">Estado (UF)</label>
+          <select class="form-select" id="estado" name="estado">
+            <option value="">Selecione</option>
+            {% for uf in estados %}<option {% if cliente.estado == uf %}selected{% endif %}>{{ uf }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <h6 class="form-section">Observações</h6>
+      <textarea class="form-control mb-4" id="observacoes" name="observacoes" rows="3" maxlength="1000" placeholder="Informações adicionais sobre o cliente (opcional)">{{ cliente.observacoes or '' }}</textarea>
+
+      <div class="d-flex flex-wrap gap-2 justify-content-end">
+        <a href="{{ url_for('clientes.detalhe', cliente_id=cliente.id) if editando else url_for('clientes.lista') }}" class="btn btn-light">Cancelar</a>
+        {% if not editando %}<button class="btn btn-outline-primary" name="continuar" value="1">Salvar e cadastrar outro</button>{% endif %}
+        <button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>{{ 'Salvar alterações' if editando else 'Cadastrar cliente' }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

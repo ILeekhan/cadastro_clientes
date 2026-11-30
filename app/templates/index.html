@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import stat %}
+{% block titulo %}Início{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Olá, {{ g.usuario.nome.split()[0] }} 👋</h1>
+    <p class="text-body-secondary mb-0">Aqui está um resumo da sua base de clientes.</p>
+  </div>
+  <a href="{{ url_for('clientes.novo') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Novo cliente</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">{{ stat('people', 'primary', 'Total de clientes', stats.total) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat('person-check', 'success', 'Cadastrados por mim', stats.meus) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat('calendar-week', 'warning', 'Novos (7 dias)', stats.semana) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat('geo-alt', 'info', 'Cidades atendidas', stats.cidades) }}</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history me-2"></i>Clientes recentes</span>
+        <a href="{{ url_for('clientes.lista', ordem='recentes') }}" class="small">Ver todos</a>
+      </div>
+      {% if recentes %}
+      <div class="list-group list-group-flush">
+        {% for c in recentes %}
+        <a href="{{ url_for('clientes.detalhe', cliente_id=c.id) }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+          <span class="avatar">{{ c.nome[:1]|upper }}</span>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold text-truncate">{{ c.nome }}</div>
+            <div class="small text-body-secondary text-truncate">{{ c.email }}{% if c.cidade %} · {{ c.cidade }}{% if c.estado %}/{{ c.estado }}{% endif %}{% endif %}</div>
+          </div>
+          <small class="text-body-secondary d-none d-md-block">{{ c.criado_em|data(false) }}</small>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="card-body empty-state">
+        <i class="bi bi-inbox"></i>
+        <p class="mb-2">Nenhum cliente cadastrado ainda.</p>
+        <a href="{{ url_for('clientes.novo') }}" class="btn btn-sm btn-primary">Cadastrar o primeiro</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-map me-2"></i>Clientes por estado</div>
+      <div class="card-body">
+        {% if por_estado %}
+          {% set maior = por_estado[0].qtd %}
+          {% for e in por_estado %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">{{ e.uf }}</span><span class="text-body-secondary">{{ e.qtd }}</span></div>
+            <div class="progress" style="height:8px"><div class="progress-bar" style="width: {{ (e.qtd / maior * 100)|round(0) }}%"></div></div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-body-secondary mb-0">Sem dados ainda.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
