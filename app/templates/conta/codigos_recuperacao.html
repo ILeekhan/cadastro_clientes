@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Códigos de recuperação{% endblock %}
+{% block conteudo %}
+<div class="card form-card">
+  <div class="card-header"><i class="bi bi-life-preserver me-2"></i>Seus códigos de recuperação</div>
+  <div class="card-body p-4">
+    <div class="alert alert-warning d-flex gap-2">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <div><strong>Guarde estes códigos em local seguro — eles não serão exibidos novamente.</strong><br>
+      Se perder o celular, use um deles no lugar do código do autenticador. Cada código só pode ser usado uma vez.</div>
+    </div>
+    <div class="codigos-grid my-4" id="codigos">{% for c in codigos %}<code>{{ c }}</code>{% endfor %}</div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-secondary" data-copiar="codigos"><i class="bi bi-clipboard me-1"></i>Copiar</button>
+      <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimir</button>
+      <a href="{{ url_for('conta.seguranca') }}" class="btn btn-primary ms-auto">Já guardei, continuar</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

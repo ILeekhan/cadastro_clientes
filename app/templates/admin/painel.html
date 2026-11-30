@@ -13,7 +13,7 @@
 <div class="row g-3 mb-4">
   <div class="col-sm-6 col-xl-3">{{ stat('people', 'primary', 'Clientes', stats.clientes) }}</div>
   <div class="col-sm-6 col-xl-3">{{ stat('person-badge', 'success', 'Usuários ativos', stats.ativos, 'de ' ~ stats.usuarios ~ ' · ' ~ stats.admins ~ ' admin(s)') }}</div>
-  <div class="col-sm-6 col-xl-3">{{ stat('box-arrow-in-right', 'info', 'Logins hoje', stats.logins_hoje) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat('shield-check', 'info', 'Usuários com 2FA', stats.com_2fa, stats.logins_hoje ~ ' login(s) hoje · ' ~ stats.tokens ~ ' token(s) ativo(s)') }}</div>
   <div class="col-sm-6 col-xl-3">{{ stat('shield-exclamation', 'danger', 'Falhas de login hoje', stats.falhas_hoje) }}</div>
 </div>
 

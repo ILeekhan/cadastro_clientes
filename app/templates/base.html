@@ -34,7 +34,10 @@
       <a class="nav-link {% if ep == 'admin.logs' %}active{% endif %}" href="{{ url_for('admin.logs') }}"><i class="bi bi-journal-text"></i> Auditoria</a>
       {% endif %}
       <div class="nav-section">Conta</div>
-      <a class="nav-link {% if ep == 'auth.perfil' %}active{% endif %}" href="{{ url_for('auth.perfil') }}"><i class="bi bi-person-circle"></i> Meu perfil</a>
+      <a class="nav-link {% if ep == 'conta.perfil' %}active{% endif %}" href="{{ url_for('conta.perfil') }}"><i class="bi bi-person-circle"></i> Meu perfil</a>
+      <a class="nav-link {% if ep in ('conta.seguranca', 'conta.ativar_2fa', 'conta.novos_codigos') %}active{% endif %}" href="{{ url_for('conta.seguranca') }}"><i class="bi bi-shield-check"></i> Segurança{% if not g.usuario.totp_ativo %}<span class="badge rounded-pill text-bg-warning ms-auto" title="2FA desativado">!</span>{% endif %}</a>
+      <a class="nav-link {% if ep == 'conta.conexoes' %}active{% endif %}" href="{{ url_for('conta.conexoes') }}"><i class="bi bi-link-45deg"></i> Conexões</a>
+      <a class="nav-link {% if ep == 'conta.tokens' %}active{% endif %}" href="{{ url_for('conta.tokens') }}"><i class="bi bi-key"></i> Tokens de acesso</a>
     </nav>
     <div class="sidebar-footer">v{{ versao }}</div>
   </aside>
@@ -55,7 +58,8 @@
           </button>
           <ul class="dropdown-menu dropdown-menu-end shadow-sm">
             <li><span class="dropdown-item-text small text-body-secondary">@{{ g.usuario.usuario }}</span></li>
-            <li><a class="dropdown-item" href="{{ url_for('auth.perfil') }}"><i class="bi bi-person me-2"></i>Meu perfil</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('conta.perfil') }}"><i class="bi bi-person me-2"></i>Meu perfil</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('conta.seguranca') }}"><i class="bi bi-shield-check me-2"></i>Segurança</a></li>
             <li><hr class="dropdown-divider"></li>
             <li>
               <form method="post" action="{{ url_for('auth.logout') }}">

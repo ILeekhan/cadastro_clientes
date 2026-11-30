@@ -54,6 +54,12 @@
               <div class="min-w-0">
                 <div class="fw-semibold text-truncate">{{ u.nome }}{% if u.id == g.usuario.id %} <span class="badge text-bg-light border">você</span>{% endif %}</div>
                 <div class="small text-body-secondary text-truncate">@{{ u.usuario }} · {{ u.email }}</div>
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  {% if u.tipo_pessoa %}<span class="badge text-bg-light border">{{ u.tipo_pessoa }}</span>{% else %}<span class="badge text-bg-warning" title="Ainda não informou documentos">cadastro pendente</span>{% endif %}
+                  {% if u.totp_ativo %}<span class="badge text-bg-success" title="Verificação em duas etapas"><i class="bi bi-shield-check"></i> 2FA</span>{% endif %}
+                  {% for p in (u.provedores or '').split(',') if p %}<span class="badge text-bg-light border" title="Conta {{ p }} conectada"><i class="bi bi-{{ p }}"></i></span>{% endfor %}
+                  {% if u.telefone_verificado %}<span class="badge text-bg-light border" title="Celular verificado"><i class="bi bi-phone"></i></span>{% endif %}
+                </div>
               </div>
             </div>
           </td>

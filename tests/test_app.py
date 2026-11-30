@@ -26,7 +26,7 @@ def test_validadores():
 # ------------------------------------------------------- Autenticação
 
 def test_rotas_exigem_login(client):
-    for rota in ("/", "/clientes/", "/clientes/novo", "/admin/", "/auth/perfil"):
+    for rota in ("/", "/clientes/", "/clientes/novo", "/admin/", "/conta/perfil"):
         resp = client.get(rota)
         assert resp.status_code == 302 and "/auth/login" in resp.headers["Location"]
 
@@ -96,10 +96,10 @@ def test_redirect_next_seguro(client):
 def test_alterar_senha(client):
     registrar(client)
     login(client)
-    resp = client.post("/auth/perfil", data={"acao": "senha", "senha_atual": SENHA,
+    resp = client.post("/conta/seguranca", data={"senha_atual": SENHA,
                                              "nova_senha": "NovaSenha9", "confirmar_senha": "NovaSenha9"},
                        follow_redirects=True)
-    assert "Senha alterada" in resp.get_data(as_text=True)
+    assert "Senha salva" in resp.get_data(as_text=True)
     logout(client)
     assert "Bem-vindo" in login(client, senha="NovaSenha9").get_data(as_text=True)
 

@@ -9,6 +9,8 @@
         <h5 class="mb-0">{{ g.usuario.nome }}</h5>
         <div class="text-body-secondary mb-2">@{{ g.usuario.usuario }}</div>
         <span class="badge {{ 'text-bg-primary' if g.usuario.papel == 'admin' else 'text-bg-secondary' }}">{{ 'Administrador' if g.usuario.papel == 'admin' else 'Usuário' }}</span>
+        <span class="badge text-bg-light border">{{ 'Pessoa jurídica' if g.usuario.tipo_pessoa == 'PJ' else 'Pessoa física' }}</span>
+        {% if g.usuario.totp_ativo %}<span class="badge text-bg-success"><i class="bi bi-shield-check me-1"></i>2FA</span>{% endif %}
         <hr>
         <dl class="row text-start small mb-0">
           <dt class="col-6 text-body-secondary fw-normal">Membro desde</dt><dd class="col-6 text-end">{{ g.usuario.criado_em|data(false) }}</dd>
@@ -24,7 +26,6 @@
       <div class="card-body">
         <form method="post">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <input type="hidden" name="acao" value="dados">
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label" for="nome">Nome completo</label>
@@ -34,39 +35,28 @@
               <label class="form-label" for="email">E-mail</label>
               <input class="form-control" type="email" id="email" name="email" value="{{ g.usuario.email }}" required>
             </div>
-            <div class="col-md-6">
-              <label class="form-label">Usuário</label>
-              <input class="form-control" value="{{ g.usuario.usuario }}" disabled>
-              <div class="form-text">Somente um administrador pode alterar o nome de usuário.</div>
-            </div>
           </div>
           <button class="btn btn-primary mt-3"><i class="bi bi-check2 me-1"></i>Salvar dados</button>
         </form>
       </div>
     </div>
     <div class="card">
-      <div class="card-header"><i class="bi bi-key me-2"></i>Alterar senha</div>
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-file-earmark-person me-2"></i>Documentos</span>
+        <span class="badge text-bg-success"><i class="bi bi-patch-check me-1"></i>Validados</span>
+      </div>
       <div class="card-body">
-        <form method="post">
-          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <input type="hidden" name="acao" value="senha">
-          <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label" for="senha_atual">Senha atual</label>
-              <input class="form-control" type="password" id="senha_atual" name="senha_atual" autocomplete="current-password" required>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label" for="nova_senha">Nova senha</label>
-              <input class="form-control" type="password" id="nova_senha" name="nova_senha" autocomplete="new-password" data-forca-senha required>
-              <div class="progress forca-senha mt-2" role="progressbar" aria-label="Força da senha"><div class="progress-bar"></div></div>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label" for="confirmar_senha">Confirmar nova senha</label>
-              <input class="form-control" type="password" id="confirmar_senha" name="confirmar_senha" autocomplete="new-password" required>
-            </div>
-          </div>
-          <button class="btn btn-outline-primary mt-3"><i class="bi bi-shield-check me-1"></i>Alterar senha</button>
-        </form>
+        <div class="row g-3">
+          {% if g.usuario.tipo_pessoa == 'PJ' %}
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-building"></i><div><small>Empresa</small>{{ g.usuario.razao_social }}</div></div></div>
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-upc"></i><div><small>CNPJ</small>{{ g.usuario.cnpj|cnpj }}</div></div></div>
+          {% endif %}
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-person-vcard"></i><div><small>CPF{% if g.usuario.tipo_pessoa == 'PJ' %} do responsável{% endif %}</small>{{ g.usuario.cpf|cpf }}</div></div></div>
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-card-text"></i><div><small>RG</small>{{ g.usuario.rg or '—' }}</div></div></div>
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-cake2"></i><div><small>Data de nascimento</small>{{ g.usuario.data_nascimento|data(false) }}</div></div></div>
+          <div class="col-md-6"><div class="info-item"><i class="bi bi-phone"></i><div><small>Celular</small>{{ g.usuario.telefone|telefone }} {% if g.usuario.telefone_verificado %}<span class="badge text-bg-success">verificado</span>{% elif g.usuario.telefone %}<a href="{{ url_for('conta.conexoes') }}" class="small">verificar</a>{% endif %}</div></div></div>
+        </div>
+        <p class="small text-body-secondary mt-3 mb-0"><i class="bi bi-lock me-1"></i>Por segurança, documentos não podem ser alterados aqui. Em caso de erro, procure um administrador.</p>
       </div>
     </div>
   </div>

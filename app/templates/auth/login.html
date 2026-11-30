@@ -3,6 +3,8 @@
 {% block formulario %}
 <h2 class="fw-bold mb-1">Entrar</h2>
 <p class="text-body-secondary mb-4">Acesse sua conta para gerenciar os clientes.</p>
+{% include "partials/social.html" %}
+<div class="divisor-ou"><span>ou entre com usuário e senha</span></div>
 <form method="post" novalidate>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="next" value="{{ next }}">
@@ -10,7 +12,7 @@
     <label class="form-label" for="usuario">Usuário ou e-mail</label>
     <div class="input-group">
       <span class="input-group-text"><i class="bi bi-person"></i></span>
-      <input class="form-control" id="usuario" name="usuario" value="{{ request.form.usuario }}" autocomplete="username" required autofocus>
+      <input class="form-control" id="usuario" name="usuario" value="{{ request.form.usuario }}" autocomplete="username" required>
     </div>
   </div>
   <div class="mb-4">

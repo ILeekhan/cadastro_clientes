@@ -28,6 +28,19 @@ ACOES_LOG = {
     "cliente_atualizado": "Cliente atualizado",
     "cliente_excluido": "Cliente excluído",
     "clientes_exportados": "Exportação CSV",
+    "cadastro_completado": "Cadastro completado",
+    "conta_vinculada": "Conta vinculada",
+    "conta_desvinculada": "Conta desvinculada",
+    "telefone_verificado": "Celular verificado",
+    "telefone_removido": "Celular removido",
+    "2fa_ativado": "2FA ativado",
+    "2fa_desativado": "2FA desativado",
+    "2fa_codigos": "Códigos 2FA gerados",
+    "2fa_recuperacao": "Login c/ código de recuperação",
+    "2fa_redefinido": "2FA redefinido (admin)",
+    "token_criado": "Token criado",
+    "token_revogado": "Token revogado",
+    "tokens_revogados_admin": "Tokens revogados (admin)",
 }
 
 
@@ -62,6 +75,10 @@ def painel():
         "clientes": db.execute("SELECT COUNT(*) FROM clientes").fetchone()[0],
         "logins_hoje": db.execute(
             "SELECT COUNT(*) FROM logs WHERE acao = 'login' AND criado_em >= ?", (hoje,)
+        ).fetchone()[0],
+        "com_2fa": db.execute("SELECT COUNT(*) FROM usuarios WHERE totp_ativo = 1").fetchone()[0],
+        "tokens": db.execute(
+            "SELECT COUNT(*) FROM tokens_api WHERE revogado = 0 AND (expira_em IS NULL OR expira_em > ?)", (agora(),)
         ).fetchone()[0],
         "falhas_hoje": db.execute(
             "SELECT COUNT(*) FROM logs WHERE acao IN ('login_falhou', 'login_bloqueado') AND criado_em >= ?", (hoje,)
@@ -114,7 +131,8 @@ def usuarios():
     total = db.execute(f"SELECT COUNT(*) FROM usuarios {clausula}", params).fetchone()[0]
     pag = paginar(total, request.args.get("pagina", 1, type=int), current_app.config["ITENS_POR_PAGINA"])
     lista = db.execute(
-        f"SELECT u.*, (SELECT COUNT(*) FROM clientes c WHERE c.criado_por = u.id) AS total_clientes "
+        f"SELECT u.*, (SELECT COUNT(*) FROM clientes c WHERE c.criado_por = u.id) AS total_clientes, "
+        f"(SELECT group_concat(provedor) FROM contas_vinculadas v WHERE v.usuario_id = u.id) AS provedores "
         f"FROM usuarios u {clausula} ORDER BY u.nome COLLATE NOCASE LIMIT ? OFFSET ?",
         [*params, pag["limite"], pag["offset"]],
     ).fetchall()
@@ -184,7 +202,7 @@ def editar_usuario(usuario_id):
                 )
                 if senha:
                     db.execute(
-                        "UPDATE usuarios SET senha_hash=?, tentativas_falhas=0, bloqueado_ate=NULL WHERE id=?",
+                        "UPDATE usuarios SET senha_hash=?, senha_definida=1, tentativas_falhas=0, bloqueado_ate=NULL WHERE id=?",
                         (generate_password_hash(senha), usuario_id),
                     )
                 db.commit()
@@ -201,7 +219,41 @@ def editar_usuario(usuario_id):
         for erro in erros:
             flash(erro, "danger")
         form["id"] = usuario_id
-    return render_template("admin/usuario_form.html", form=form, editando=True, proprio=proprio, alvo=alvo)
+    tokens_ativos = get_db().execute(
+        "SELECT COUNT(*) FROM tokens_api WHERE usuario_id = ? AND revogado = 0", (usuario_id,)
+    ).fetchone()[0]
+    vinculos = get_db().execute("SELECT provedor, email FROM contas_vinculadas WHERE usuario_id = ?",
+                                (usuario_id,)).fetchall()
+    return render_template("admin/usuario_form.html", form=form, editando=True, proprio=proprio, alvo=alvo,
+                           tokens_ativos=tokens_ativos, vinculos=vinculos)
+
+
+@bp.route("/usuarios/<int:usuario_id>/redefinir-2fa", methods=["POST"])
+@admin_required
+def redefinir_2fa(usuario_id):
+    """Para quando o usuário perde o celular e os códigos de recuperação."""
+    alvo = _obter_usuario(usuario_id)
+    db = get_db()
+    db.execute("UPDATE usuarios SET totp_ativo = 0, totp_segredo = NULL, totp_ultimo_passo = NULL WHERE id = ?",
+               (usuario_id,))
+    db.execute("DELETE FROM codigos_recuperacao WHERE usuario_id = ?", (usuario_id,))
+    db.commit()
+    registrar_log("2fa_redefinido", f"Usuário #{usuario_id} '{alvo['usuario']}'")
+    flash(f"Verificação em duas etapas de “{alvo['usuario']}” redefinida. Oriente o usuário a ativá-la novamente.",
+          "success")
+    return redirect(url_for("admin.editar_usuario", usuario_id=usuario_id))
+
+
+@bp.route("/usuarios/<int:usuario_id>/revogar-tokens", methods=["POST"])
+@admin_required
+def revogar_tokens(usuario_id):
+    alvo = _obter_usuario(usuario_id)
+    db = get_db()
+    cur = db.execute("UPDATE tokens_api SET revogado = 1 WHERE usuario_id = ? AND revogado = 0", (usuario_id,))
+    db.commit()
+    registrar_log("tokens_revogados_admin", f"{cur.rowcount} token(s) de '{alvo['usuario']}'")
+    flash(f"{cur.rowcount} token(s) de “{alvo['usuario']}” revogado(s).", "success")
+    return redirect(url_for("admin.editar_usuario", usuario_id=usuario_id))
 
 
 @bp.route("/usuarios/<int:usuario_id>/status", methods=["POST"])

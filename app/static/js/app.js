@@ -49,6 +49,11 @@
 
   // ---------- Máscaras de CPF e telefone ----------
   const mascaras = {
+    cnpj: function (v) {
+      v = v.replace(/\D/g, "").slice(0, 14);
+      return v.replace(/^(\d{2})(\d)/, "$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+        .replace(/\.(\d{3})(\d)/, ".$1/$2").replace(/(\d{4})(\d{1,2})$/, "$1-$2");
+    },
     cpf: function (v) {
       v = v.replace(/\D/g, "").slice(0, 11);
       return v.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
@@ -114,6 +119,36 @@
       if (confirmar) confirmar.value = senha;
       campo.type = "text";
       campo.dispatchEvent(new Event("input"));
+    });
+  });
+
+  // ---------- Pessoa física x jurídica ----------
+  const radiosTipo = document.querySelectorAll("[data-tipo-pessoa]");
+  function atualizarTipoPessoa() {
+    const marcado = document.querySelector("[data-tipo-pessoa]:checked");
+    const pj = marcado && marcado.value === "PJ";
+    document.querySelectorAll(".campos-pj").forEach(function (el) { el.classList.toggle("d-none", !pj); });
+    document.querySelectorAll(".campos-pf").forEach(function (el) { el.classList.toggle("d-none", pj); });
+  }
+  radiosTipo.forEach(function (r) { r.addEventListener("change", atualizarTipoPessoa); });
+  if (radiosTipo.length) atualizarTipoPessoa();
+
+  // ---------- Copiar para a área de transferência ----------
+  document.querySelectorAll("[data-copiar]").forEach(function (botao) {
+    botao.addEventListener("click", function () {
+      const alvo = document.getElementById(botao.dataset.copiar);
+      const texto = alvo.value !== undefined && alvo.tagName === "INPUT" ? alvo.value
+        : Array.from(alvo.querySelectorAll("code")).map(function (c) { return c.textContent; }).join("\n") || alvo.textContent;
+      const original = botao.innerHTML;
+      function ok() {
+        botao.innerHTML = '<i class="bi bi-check2"></i> Copiado';
+        setTimeout(function () { botao.innerHTML = original; }, 1500);
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(texto.trim()).then(ok, function () { if (alvo.select) { alvo.select(); } });
+      } else if (alvo.select) {
+        alvo.select(); document.execCommand("copy"); ok();
+      }
     });
   });
 

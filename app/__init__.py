@@ -3,13 +3,13 @@ import os
 import secrets
 from datetime import datetime, timedelta
 
-from flask import Flask, g, render_template, session
+from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
 
 from . import db
 from .security import aplicar_cabecalhos, csrf_token, verificar_csrf
-from .validators import formatar_cpf, formatar_telefone
+from .validators import formatar_cnpj, formatar_cpf, formatar_telefone, mascarar_documento
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 
@@ -41,6 +41,18 @@ def create_app(config=None):
         MAX_TENTATIVAS_LOGIN=5,
         MINUTOS_BLOQUEIO=15,
         CSRF_ENABLED=True,
+        # Login social (deixe em branco para ocultar o botão)
+        GOOGLE_CLIENT_ID=os.environ.get("GOOGLE_CLIENT_ID"),
+        GOOGLE_CLIENT_SECRET=os.environ.get("GOOGLE_CLIENT_SECRET"),
+        MICROSOFT_CLIENT_ID=os.environ.get("MICROSOFT_CLIENT_ID"),
+        MICROSOFT_CLIENT_SECRET=os.environ.get("MICROSOFT_CLIENT_SECRET"),
+        MICROSOFT_TENANT=os.environ.get("MICROSOFT_TENANT", "consumers"),
+        OAUTH_REDIRECT_BASE=os.environ.get("OAUTH_REDIRECT_BASE"),
+        # SMS: "console" (mostra o código no terminal) ou "twilio"
+        SMS_PROVEDOR=os.environ.get("SMS_PROVEDOR", "console"),
+        TWILIO_ACCOUNT_SID=os.environ.get("TWILIO_ACCOUNT_SID"),
+        TWILIO_AUTH_TOKEN=os.environ.get("TWILIO_AUTH_TOKEN"),
+        TWILIO_FROM=os.environ.get("TWILIO_FROM"),
     )
     if config:
         app.config.update(config)
@@ -51,17 +63,24 @@ def create_app(config=None):
     with app.app_context():
         db.init_db()
 
-    from . import admin, auth, clientes
+    from . import admin, api, auth, clientes, conta
 
     app.register_blueprint(auth.bp)
+    app.register_blueprint(conta.bp)
     app.register_blueprint(clientes.bp)
     app.register_blueprint(admin.bp)
+    app.register_blueprint(api.bp)
     app.add_url_rule("/", endpoint="index", view_func=clientes.index)
+
+    # Endpoints liberados para quem ainda não completou o cadastro (documentos / 18+)
+    liberados_sem_cadastro = {"auth.completar_cadastro", "auth.logout", "static"}
 
     @app.before_request
     def carregar_usuario():
-        verificar_csrf()
         g.usuario = None
+        if request.path.startswith("/api/"):
+            return None  # a API autentica por token (ver app/api.py), sem cookie nem CSRF
+        verificar_csrf()
         uid = session.get("usuario_id")
         if uid is not None:
             usuario = db.get_db().execute("SELECT * FROM usuarios WHERE id = ?", (uid,)).fetchone()
@@ -69,6 +88,9 @@ def create_app(config=None):
                 session.clear()
             else:
                 g.usuario = usuario
+        if g.usuario and not g.usuario["cadastro_completo"] and request.endpoint not in liberados_sem_cadastro:
+            return redirect(url_for("auth.completar_cadastro"))
+        return None
 
     app.after_request(aplicar_cabecalhos)
 
@@ -76,7 +98,12 @@ def create_app(config=None):
 
     @app.context_processor
     def injetar_globais():
-        return {"ano_atual": datetime.now().year}
+        hoje = datetime.now().date()
+        try:
+            limite = hoje.replace(year=hoje.year - 18)
+        except ValueError:  # 29/02
+            limite = hoje.replace(year=hoje.year - 18, day=28)
+        return {"ano_atual": hoje.year, "data_maxima_nascimento": limite.isoformat()}
 
     @app.template_filter("cpf")
     def _filtro_cpf(valor):
@@ -85,6 +112,14 @@ def create_app(config=None):
     @app.template_filter("telefone")
     def _filtro_tel(valor):
         return formatar_telefone(valor) if valor else "—"
+
+    @app.template_filter("cnpj")
+    def _filtro_cnpj(valor):
+        return formatar_cnpj(valor) if valor else "—"
+
+    @app.template_filter("mascara")
+    def _filtro_mascara(valor, tipo):
+        return mascarar_documento(valor, tipo)
 
     @app.template_filter("data")
     def _filtro_data(valor, com_hora=True):
@@ -98,6 +133,8 @@ def create_app(config=None):
 
     def _erro(codigo, titulo, mensagem):
         def handler(e):
+            if request.path.startswith("/api/"):
+                return jsonify({"erro": titulo}), codigo
             descricao = getattr(e, "description", None) if codigo == 400 else None
             return render_template("erro.html", codigo=codigo, titulo=titulo,
                                    mensagem=descricao or mensagem), codigo

@@ -43,6 +43,54 @@ CREATE TABLE IF NOT EXISTS logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_logs_criado_em ON logs(criado_em);
+
+-- Contas externas vinculadas (Google / Microsoft)
+CREATE TABLE IF NOT EXISTS contas_vinculadas (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    provedor    TEXT NOT NULL,
+    sub         TEXT NOT NULL,
+    email       TEXT,
+    criado_em   TEXT NOT NULL,
+    UNIQUE (provedor, sub),
+    UNIQUE (usuario_id, provedor)
+);
+
+-- Tokens de acesso à API (apenas o hash SHA-256 é armazenado)
+CREATE TABLE IF NOT EXISTS tokens_api (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    nome        TEXT NOT NULL,
+    token_hash  TEXT NOT NULL UNIQUE,
+    prefixo     TEXT NOT NULL,
+    escopo      TEXT NOT NULL DEFAULT 'leitura' CHECK (escopo IN ('leitura', 'escrita')),
+    criado_em   TEXT NOT NULL,
+    expira_em   TEXT,
+    ultimo_uso  TEXT,
+    revogado    INTEGER NOT NULL DEFAULT 0
+);
+
+-- Códigos de recuperação da autenticação em dois fatores
+CREATE TABLE IF NOT EXISTS codigos_recuperacao (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    codigo_hash TEXT NOT NULL,
+    usado_em    TEXT
+);
+
+-- Códigos enviados por SMS (login e verificação de telefone)
+CREATE TABLE IF NOT EXISTS codigos_sms (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    telefone    TEXT NOT NULL,
+    finalidade  TEXT NOT NULL,
+    usuario_id  INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
+    codigo_hash TEXT NOT NULL,
+    tentativas  INTEGER NOT NULL DEFAULT 0,
+    usado       INTEGER NOT NULL DEFAULT 0,
+    expira_em   TEXT NOT NULL,
+    criado_em   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_codigos_sms_tel ON codigos_sms(telefone, finalidade);
 """
 
 # Colunas adicionadas à tabela "clientes" na versão 2.0.
@@ -54,6 +102,24 @@ CLIENTES_NOVAS_COLUNAS = {
     "criado_por": "INTEGER REFERENCES usuarios(id) ON DELETE SET NULL",
     "criado_em": "TEXT",
     "atualizado_em": "TEXT",
+}
+
+
+# Colunas adicionadas à tabela "usuarios" na versão 3.0 (documentos, telefone, 2FA).
+USUARIOS_NOVAS_COLUNAS = {
+    "tipo_pessoa": "TEXT",            # 'PF' ou 'PJ'
+    "data_nascimento": "TEXT",        # AAAA-MM-DD (titular ou responsável legal)
+    "cpf": "TEXT",
+    "rg": "TEXT",
+    "cnpj": "TEXT",
+    "razao_social": "TEXT",
+    "telefone": "TEXT",               # celular: DDD + número (11 dígitos)
+    "telefone_verificado": "INTEGER NOT NULL DEFAULT 0",
+    "senha_definida": "INTEGER NOT NULL DEFAULT 1",
+    "totp_segredo": "TEXT",
+    "totp_ativo": "INTEGER NOT NULL DEFAULT 0",
+    "totp_ultimo_passo": "INTEGER",
+    "cadastro_completo": "INTEGER NOT NULL DEFAULT 0",
 }
 
 
@@ -91,6 +157,20 @@ def init_db():
     for coluna, tipo in CLIENTES_NOVAS_COLUNAS.items():
         if coluna not in existentes:
             db.execute(f"ALTER TABLE clientes ADD COLUMN {coluna} {tipo}")
+
+    existentes = {row["name"] for row in db.execute("PRAGMA table_info(usuarios)")}
+    for coluna, tipo in USUARIOS_NOVAS_COLUNAS.items():
+        if coluna not in existentes:
+            db.execute(f"ALTER TABLE usuarios ADD COLUMN {coluna} {tipo}")
+    for coluna in ("cpf", "cnpj"):
+        db.execute(
+            f"CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_{coluna} ON usuarios({coluna}) "
+            f"WHERE {coluna} IS NOT NULL AND {coluna} <> ''"
+        )
+    db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_telefone ON usuarios(telefone) "
+        "WHERE telefone_verificado = 1"
+    )
 
     db.execute("UPDATE clientes SET criado_em = ? WHERE criado_em IS NULL", (agora(),))
     db.execute("CREATE INDEX IF NOT EXISTS idx_clientes_nome ON clientes(nome)")

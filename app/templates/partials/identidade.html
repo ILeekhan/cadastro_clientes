@@ -1,0 +1,51 @@
+{# Campos de identidade: tipo de pessoa, nome completo, nascimento (18+), CPF, RG, CNPJ. #}
+{% set tipo = form.tipo_pessoa or 'PF' %}
+<div class="mb-3">
+  <label class="form-label d-block">Tipo de conta</label>
+  <div class="btn-group w-100" role="group" aria-label="Tipo de conta">
+    <input type="radio" class="btn-check" name="tipo_pessoa" id="tipo_pf" value="PF" {% if tipo == 'PF' %}checked{% endif %} data-tipo-pessoa>
+    <label class="btn btn-outline-primary" for="tipo_pf"><i class="bi bi-person me-1"></i>Pessoa física</label>
+    <input type="radio" class="btn-check" name="tipo_pessoa" id="tipo_pj" value="PJ" {% if tipo == 'PJ' %}checked{% endif %} data-tipo-pessoa>
+    <label class="btn btn-outline-primary" for="tipo_pj"><i class="bi bi-building me-1"></i>Empresa (CNPJ)</label>
+  </div>
+</div>
+
+<div class="campos-pj {% if tipo != 'PJ' %}d-none{% endif %}">
+  <div class="row g-3 mb-3">
+    <div class="col-sm-5">
+      <label class="form-label" for="cnpj">CNPJ <span class="text-danger">*</span></label>
+      <input class="form-control" id="cnpj" name="cnpj" value="{{ form.cnpj|cnpj if form.cnpj and form.cnpj|length == 14 else (form.cnpj or '') }}" data-mascara="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00">
+    </div>
+    <div class="col-sm-7">
+      <label class="form-label" for="razao_social">Razão social <span class="text-danger">*</span></label>
+      <input class="form-control" id="razao_social" name="razao_social" value="{{ form.razao_social or '' }}" autocomplete="organization">
+    </div>
+  </div>
+  <p class="small text-body-secondary mb-2"><i class="bi bi-info-circle me-1"></i>Dados do responsável legal pela empresa:</p>
+</div>
+
+<div class="mb-3">
+  <label class="form-label" for="nome">Nome completo <span class="text-danger">*</span></label>
+  <input class="form-control" id="nome" name="nome" value="{{ form.nome or '' }}" autocomplete="name" placeholder="Nome e sobrenome" required>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-sm-6">
+    <label class="form-label" for="data_nascimento">Data de nascimento <span class="text-danger">*</span></label>
+    <input class="form-control" type="date" id="data_nascimento" name="data_nascimento" value="{{ form.data_nascimento or '' }}" max="{{ data_maxima_nascimento }}" autocomplete="bday" required>
+    <div class="form-text">É preciso ter 18 anos ou mais.</div>
+  </div>
+  <div class="col-sm-6">
+    <label class="form-label" for="telefone">Celular</label>
+    <input class="form-control" id="telefone" name="telefone" value="{{ form.telefone or '' }}" data-mascara="telefone" inputmode="tel" autocomplete="tel-national" placeholder="(00) 00000-0000">
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-sm-6">
+    <label class="form-label" for="cpf">CPF<span class="campos-pj {% if tipo != 'PJ' %}d-none{% endif %}"> do responsável</span> <span class="text-danger">*</span></label>
+    <input class="form-control" id="cpf" name="cpf" value="{{ form.cpf|cpf if form.cpf and form.cpf|length == 11 else (form.cpf or '') }}" data-mascara="cpf" inputmode="numeric" placeholder="000.000.000-00" required>
+  </div>
+  <div class="col-sm-6">
+    <label class="form-label" for="rg">RG <span class="text-danger campos-pf {% if tipo == 'PJ' %}d-none{% endif %}">*</span><span class="text-body-secondary small campos-pj {% if tipo != 'PJ' %}d-none{% endif %}">(opcional)</span></label>
+    <input class="form-control" id="rg" name="rg" value="{{ form.rg or '' }}" maxlength="16" placeholder="Somente números">
+  </div>
+</div>

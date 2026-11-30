@@ -56,7 +56,39 @@ def pode_excluir(cliente):
     return g.usuario["papel"] == "admin" or cliente["criado_por"] == g.usuario["id"]
 
 
-def _verificar_duplicados(dados, ignorar_id=None):
+def inserir_cliente(dados, usuario_id, origem=""):
+    db = get_db()
+    cur = db.execute(
+        "INSERT INTO clientes (nome, email, telefone, cpf, cidade, estado, observacoes, criado_por, criado_em) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (dados["nome"], dados["email"], dados["telefone"], dados["cpf"], dados["cidade"],
+         dados["estado"], dados["observacoes"], usuario_id, agora()),
+    )
+    db.commit()
+    registrar_log("cliente_criado", f"Cliente #{cur.lastrowid} - {dados['nome']}{origem}")
+    return cur.lastrowid
+
+
+def atualizar_cliente(cliente_id, dados, origem=""):
+    db = get_db()
+    db.execute(
+        "UPDATE clientes SET nome=?, email=?, telefone=?, cpf=?, cidade=?, estado=?, observacoes=?, "
+        "atualizado_em=? WHERE id=?",
+        (dados["nome"], dados["email"], dados["telefone"], dados["cpf"], dados["cidade"],
+         dados["estado"], dados["observacoes"], agora(), cliente_id),
+    )
+    db.commit()
+    registrar_log("cliente_atualizado", f"Cliente #{cliente_id} - {dados['nome']}{origem}")
+
+
+def excluir_cliente(cliente, origem=""):
+    db = get_db()
+    db.execute("DELETE FROM clientes WHERE id = ?", (cliente["id"],))
+    db.commit()
+    registrar_log("cliente_excluido", f"Cliente #{cliente['id']} - {cliente['nome']}{origem}")
+
+
+def verificar_duplicados(dados, ignorar_id=None):
     db = get_db()
     erros = []
     extra, params = ("AND id <> ?", [ignorar_id]) if ignorar_id else ("", [])
@@ -123,21 +155,13 @@ def novo():
     dados = {}
     if request.method == "POST":
         dados, erros = validar_cliente(request.form)
-        erros = erros or _verificar_duplicados(dados)
+        erros = erros or verificar_duplicados(dados)
         if not erros:
-            db = get_db()
-            cur = db.execute(
-                "INSERT INTO clientes (nome, email, telefone, cpf, cidade, estado, observacoes, criado_por, criado_em) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (dados["nome"], dados["email"], dados["telefone"], dados["cpf"], dados["cidade"],
-                 dados["estado"], dados["observacoes"], g.usuario["id"], agora()),
-            )
-            db.commit()
-            registrar_log("cliente_criado", f"Cliente #{cur.lastrowid} - {dados['nome']}")
+            novo_id = inserir_cliente(dados, g.usuario["id"])
             flash(f"Cliente “{dados['nome']}” cadastrado com sucesso!", "success")
             if request.form.get("continuar"):
                 return redirect(url_for("clientes.novo"))
-            return redirect(url_for("clientes.detalhe", cliente_id=cur.lastrowid))
+            return redirect(url_for("clientes.detalhe", cliente_id=novo_id))
         for erro in erros:
             flash(erro, "danger")
     return render_template("clientes/form.html", cliente=dados, estados=ESTADOS, editando=False)
@@ -157,17 +181,9 @@ def editar(cliente_id):
     dados = dict(cliente)
     if request.method == "POST":
         dados, erros = validar_cliente(request.form)
-        erros = erros or _verificar_duplicados(dados, ignorar_id=cliente_id)
+        erros = erros or verificar_duplicados(dados, ignorar_id=cliente_id)
         if not erros:
-            db = get_db()
-            db.execute(
-                "UPDATE clientes SET nome=?, email=?, telefone=?, cpf=?, cidade=?, estado=?, observacoes=?, "
-                "atualizado_em=? WHERE id=?",
-                (dados["nome"], dados["email"], dados["telefone"], dados["cpf"], dados["cidade"],
-                 dados["estado"], dados["observacoes"], agora(), cliente_id),
-            )
-            db.commit()
-            registrar_log("cliente_atualizado", f"Cliente #{cliente_id} - {dados['nome']}")
+            atualizar_cliente(cliente_id, dados)
             flash("Cliente atualizado com sucesso!", "success")
             return redirect(url_for("clientes.detalhe", cliente_id=cliente_id))
         dados["id"] = cliente_id
@@ -182,10 +198,7 @@ def excluir(cliente_id):
     cliente = _obter_cliente(cliente_id)
     if not pode_excluir(cliente):
         abort(403)
-    db = get_db()
-    db.execute("DELETE FROM clientes WHERE id = ?", (cliente_id,))
-    db.commit()
-    registrar_log("cliente_excluido", f"Cliente #{cliente_id} - {cliente['nome']}")
+    excluir_cliente(cliente)
     flash(f"Cliente “{cliente['nome']}” excluído.", "success")
     return redirect(url_for("clientes.lista"))
 

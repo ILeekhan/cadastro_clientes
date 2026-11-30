@@ -1,0 +1,32 @@
+{% extends "auth/base_auth.html" %}
+{% block titulo %}Entrar com celular{% endblock %}
+{% block formulario %}
+<div class="text-center mb-4">
+  <div class="icone-destaque mx-auto mb-3"><i class="bi bi-phone"></i></div>
+  <h2 class="fw-bold mb-1">Entrar com celular</h2>
+  {% if etapa == 'numero' %}
+  <p class="text-body-secondary mb-0">Enviaremos um código por SMS para o celular verificado na sua conta.</p>
+  {% else %}
+  <p class="text-body-secondary mb-0">Digite o código enviado para <strong>{{ telefone|mascara('telefone') }}</strong>.</p>
+  {% endif %}
+</div>
+{% if etapa == 'numero' %}
+<form method="post" novalidate>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label class="form-label" for="telefone">Celular com DDD</label>
+  <div class="input-group mb-3">
+    <span class="input-group-text">+55</span>
+    <input class="form-control form-control-lg" id="telefone" name="telefone" data-mascara="telefone" inputmode="tel" autocomplete="tel-national" placeholder="(00) 00000-0000" autofocus required>
+  </div>
+  <button class="btn btn-primary w-100 py-2">Enviar código</button>
+</form>
+{% else %}
+<form method="post" novalidate>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input class="form-control form-control-lg text-center codigo-otp mb-3" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" autofocus required>
+  <button class="btn btn-primary w-100 py-2">Entrar</button>
+</form>
+<p class="text-center small mt-3 mb-0"><a href="{{ url_for('auth.login_telefone') }}">Usar outro número ou reenviar código</a></p>
+{% endif %}
+<p class="text-center mt-4 mb-0"><a href="{{ url_for('auth.login') }}" class="small">Voltar ao login</a></p>
+{% endblock %}
